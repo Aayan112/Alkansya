@@ -253,6 +253,13 @@ body[data-state=gate] main{padding-top:2vh;padding-bottom:30vh}
 .alt{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.86rem}
 @media(max-width:380px){#gate{padding:18px 14px 14px}.auth h2{font-size:1.25rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---- Centered hero: amount stays on one line ---- */
+.hero{grid-template-columns:1fr;grid-template-areas:"pig" "label" "total" "prog";justify-items:center;row-gap:0;padding:20px}
+.hero>div:first-child{display:contents}
+.hero small{grid-area:label;position:relative;margin-top:10px;font-size:1rem}
+.hero .pig{grid-area:pig;width:150px;margin-top:30px}
+.hero .total{max-width:100%;grid-area:total;position:relative;white-space:nowrap;word-break:normal;font-size:clamp(2.6rem,15vw,4rem);line-height:1.15}
+.hero .prog{grid-area:prog;justify-self:stretch;margin-top:14px}
 </style>
 </head>
 <body data-state="gate">
@@ -702,5 +709,10 @@ theme();render();boot();
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>
+/* shrink large totals so they never wrap or overflow */
+(()=>{const t=document.getElementById('total'),fit=()=>{t.style.fontSize='';const w=t.parentElement.closest('.hero').clientWidth-40;if(w>0&&t.scrollWidth>w)t.style.fontSize=parseFloat(getComputedStyle(t).fontSize)*w/t.scrollWidth+'px'};
+new MutationObserver(fit).observe(t,{childList:true,characterData:true,subtree:true});new ResizeObserver(fit).observe(t.closest('.hero'));document.fonts&&document.fonts.ready.then(fit)})();
+</script>
 </body>
 </html>
