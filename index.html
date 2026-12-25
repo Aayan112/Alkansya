@@ -283,6 +283,16 @@ body[data-state=gate] #histBtn{display:none}
 #histDlg{max-height:85vh;margin:auto}
 #histDlg .sh{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
 #histDlg h2{display:flex;gap:8px;align-items:center}
+/* ---- chat style history ---- */
+#list .day{text-align:center;margin:12px 0 8px;font-size:.75rem;color:var(--mute)}
+#list .msg{width:74%;padding:10px 14px;margin-bottom:8px;border-radius:18px 18px 18px 4px;background:color-mix(in srgb,var(--c) 16%,transparent);cursor:pointer}
+#list .msg.b{margin-left:auto;border-radius:18px 18px 4px 18px}
+#list .who{font-size:.75rem;color:var(--mute);overflow-wrap:anywhere}
+#list .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+#list .row b{font-size:1.35rem}#list .row span{font-size:.75rem;color:var(--mute)}
+#list .p{color:var(--ok)}#list .m{color:var(--bad)}
+#list .msg .acts{display:none;gap:8px;margin-top:8px}
+#list .msg.open .acts{display:flex}
 </style>
 </head>
 <body data-state="gate">
@@ -420,7 +430,9 @@ function theme(){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0e0b14':'#faf7fb';
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!S.theme)theme()});
-$('histBtn').onclick=()=>$('histDlg').showModal();
+$('histBtn').onclick=()=>{openTx=null;document.querySelectorAll('.msg.open').forEach(x=>x.classList.remove('open'));$('histDlg').showModal();$('histDlg').scrollTop=$('histDlg').scrollHeight};
+const toggleTx=e=>{const m=e.target.closest('.msg');if(!m||e.target.closest('button'))return;openTx=openTx===m.dataset.id?null:m.dataset.id;document.querySelectorAll('.msg').forEach(x=>x.classList.toggle('open',x.dataset.id===openTx))};
+$('list').onclick=toggleTx;$('list').onkeydown=e=>{if(e.key==='Enter')toggleTx(e)};
 $('themeBtn').onclick=()=>{const r=document.documentElement;r.classList.add('theme-anim');S.theme=r.dataset.theme==='dark'?'light':'dark';save();theme();setTimeout(()=>r.classList.remove('theme-anim'),450)};
 
 // animated counters (values in centavos)
@@ -461,7 +473,7 @@ function dropMoney(v){
   holdUntil=Math.max(holdUntil,Date.now()+ms);clearTimeout(holdT);
   holdT=setTimeout(()=>{holdUntil=0;render()},holdUntil-Date.now());
 }
-let lastNew=null;
+let lastNew=null,openTx=null;
 function render(){
   const dep=sum(S.tx,0,'deposit'),wd=sum(S.tx,0,'withdrawal'),tot=dep-wd;
   if(Date.now()>=holdUntil)count($('total'),tot);
@@ -496,14 +508,15 @@ function render(){
     <div class="s num">${esc(nm('a'))} ${fmt(sum(m,'a','deposit'))} · ${esc(nm('b'))} ${fmt(sum(m,'b','deposit'))}${sum(m,0,'withdrawal')?' · Withdrawn '+fmt(sum(m,0,'withdrawal')):''}</div></div>`}).join(''):'<div class="empty">Monthly totals will show up after your first deposit.</div>';
   // list
   const bal={};let rb=0;[...S.tx].sort((x,y)=>x.ts-y.ts).forEach(t=>{rb+=t.type==='deposit'?t.amount:-t.amount;bal[t.id]=rb});
-  const list=[...S.tx].sort((x,y)=>y.ts-x.ts);
-  $('cnt').textContent=list.length?list.length+(list.length>1?' entries':' entry'):'';
-  $('list').innerHTML=list.length?list.map(t=>`<div class="tx ${t.id===lastNew?'new':''}" style="--c:var(--${t.who})">
-    <div class="av">${esc((nm(t.who)[0]||'?').toUpperCase())}</div>
-    <div><div class="n">${esc(nm(t.who))}<span class="tag ${t.type==='deposit'?'':'w'}">${ic(t.type==='deposit'?'arrow-down-left':'arrow-up-right')}${t.type==='deposit'?'Deposit':'Withdrawal'}</span></div>
-      <div class="d">${fmtDT(t.ts)}${t.reason?' · '+esc(t.reason):''}${t.pending?' · syncing…':''}</div></div>
-    <div><div class="amtv num ${t.type==='deposit'?'p':'m'}">${t.type==='deposit'?'+':'−'}${fmt(t.amount)}</div><div class="bal">Balance ${fmt(bal[t.id])}</div>
-      <div class="acts"><button class="mini" data-edit="${t.id}" aria-label="Edit">${ic('pencil')}Edit</button><button class="mini" data-del="${t.id}" aria-label="Delete">${ic('trash-2')}Delete</button></div></div></div>`).join(''):'<div class="empty">No deposits yet. Tap an amount above to start saving together.</div>';
+  const list=[...S.tx].sort((x,y)=>x.ts-y.ts);
+  $('cnt').textContent=list.length?list.length+(list.length>1?' entries':' entry')+' · tap one to edit or delete':'';
+  let day='';
+  $('list').innerHTML=list.length?list.map(t=>{const dt=new Date(t.ts),d=dt.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}),head=d!==day?`<div class="day">${d}</div>`:'';day=d;const dep=t.type==='deposit';
+    return `${head}<div class="msg ${t.who} ${openTx===t.id?'open':''}" data-id="${t.id}" tabindex="0" style="--c:var(--${t.who})">
+    <div class="who">${esc(nm(t.who))} · ${dt.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})}${t.pending?' · syncing…':''}</div>
+    <div class="row"><b class="num ${dep?'p':'m'}">${dep?'+':'−'}${fmt(t.amount)}</b><span class="num">${fmt(bal[t.id])}</span></div>
+    ${dep&&!t.reason?'':`<div class="who">${dep?'':'Withdrawal'}${t.reason?(dep?'':' · ')+esc(t.reason):''}</div>`}
+    <div class="acts"><button class="mini" data-edit="${t.id}">${ic('pencil')}Edit</button><button class="mini" data-del="${t.id}">${ic('trash-2')}Delete</button></div></div>`}).join(''):'<div class="empty">No deposits yet. Tap an amount to start saving together.</div>';
   lastNew=null;
 }
 
