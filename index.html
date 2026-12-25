@@ -430,8 +430,8 @@ function theme(){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0e0b14':'#faf7fb';
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!S.theme)theme()});
-$('histBtn').onclick=()=>{openTx=null;document.querySelectorAll('.msg.open').forEach(x=>x.classList.remove('open'));$('histDlg').showModal();$('histDlg').scrollTop=$('histDlg').scrollHeight};
-const toggleTx=e=>{const m=e.target.closest('.msg');if(!m||e.target.closest('button'))return;openTx=openTx===m.dataset.id?null:m.dataset.id;document.querySelectorAll('.msg').forEach(x=>x.classList.toggle('open',x.dataset.id===openTx))};
+$('histBtn').onclick=()=>{openMsg=null;document.querySelectorAll('.msg.open').forEach(x=>x.classList.remove('open'));$('histDlg').showModal();$('histDlg').scrollTop=$('histDlg').scrollHeight};
+const toggleTx=e=>{const m=e.target.closest('.msg');if(!m||e.target.closest('button'))return;openMsg=openMsg===m.dataset.id?null:m.dataset.id;document.querySelectorAll('.msg').forEach(x=>x.classList.toggle('open',x.dataset.id===openMsg))};
 $('list').onclick=toggleTx;$('list').onkeydown=e=>{if(e.key==='Enter')toggleTx(e)};
 $('themeBtn').onclick=()=>{const r=document.documentElement;r.classList.add('theme-anim');S.theme=r.dataset.theme==='dark'?'light':'dark';save();theme();setTimeout(()=>r.classList.remove('theme-anim'),450)};
 
@@ -473,7 +473,7 @@ function dropMoney(v){
   holdUntil=Math.max(holdUntil,Date.now()+ms);clearTimeout(holdT);
   holdT=setTimeout(()=>{holdUntil=0;render()},holdUntil-Date.now());
 }
-let lastNew=null,openTx=null;
+let lastNew=null,openMsg=null;
 function render(){
   const dep=sum(S.tx,0,'deposit'),wd=sum(S.tx,0,'withdrawal'),tot=dep-wd;
   if(Date.now()>=holdUntil)count($('total'),tot);
@@ -512,7 +512,7 @@ function render(){
   $('cnt').textContent=list.length?list.length+(list.length>1?' entries':' entry')+' · tap one to edit or delete':'';
   let day='';
   $('list').innerHTML=list.length?list.map(t=>{const dt=new Date(t.ts),d=dt.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}),head=d!==day?`<div class="day">${d}</div>`:'';day=d;const dep=t.type==='deposit';
-    return `${head}<div class="msg ${t.who} ${openTx===t.id?'open':''}" data-id="${t.id}" tabindex="0" style="--c:var(--${t.who})">
+    return `${head}<div class="msg ${t.who} ${openMsg===t.id?'open':''}" data-id="${t.id}" tabindex="0" style="--c:var(--${t.who})">
     <div class="who">${esc(nm(t.who))} · ${dt.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})}${t.pending?' · syncing…':''}</div>
     <div class="row"><b class="num ${dep?'p':'m'}">${dep?'+':'−'}${fmt(t.amount)}</b><span class="num">${fmt(bal[t.id])}</span></div>
     ${dep&&!t.reason?'':`<div class="who">${dep?'':'Withdrawal'}${t.reason?(dep?'':' · ')+esc(t.reason):''}</div>`}
