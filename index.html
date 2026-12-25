@@ -293,6 +293,10 @@ body[data-state=gate] #histBtn{display:none}
 #list .p{color:var(--ok)}#list .m{color:var(--bad)}
 #list .msg .acts{display:none;gap:8px;margin-top:8px}
 #list .msg.open .acts{display:flex}
+/* sticky history header, centered windows */
+dialog{margin:auto}
+#histDlg{padding-top:0}
+#histDlg .hhead{position:sticky;top:0;z-index:3;padding:18px 0 10px;background:var(--hbg);border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body data-state="gate">
@@ -349,9 +353,9 @@ body[data-state=gate] #histBtn{display:none}
 
 </main>
 
-<dialog id="histDlg">
+<dialog id="histDlg"><div class="hhead">
   <div class="sh"><h2><svg class="li" aria-hidden="true"><use href="#i-history"/></svg> History</h2><button type="button" class="ibtn sx" data-close aria-label="Close"><svg class="li" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <span class="num" id="cnt" style="color:var(--mute);font-size:.85rem"></span><div id="list"></div>
+  <span class="num" id="cnt" style="color:var(--mute);font-size:.85rem"></span></div><div id="list"></div>
 </dialog>
 
 <dialog id="txDlg"><form id="txForm" novalidate>
@@ -430,7 +434,7 @@ function theme(){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0e0b14':'#faf7fb';
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!S.theme)theme()});
-$('histBtn').onclick=()=>{openMsg=null;document.querySelectorAll('.msg.open').forEach(x=>x.classList.remove('open'));$('histDlg').showModal();$('histDlg').scrollTop=$('histDlg').scrollHeight};
+$('histBtn').onclick=()=>{openMsg=null;document.querySelectorAll('.msg.open').forEach(x=>x.classList.remove('open'));$('histDlg').showModal();$('histDlg').style.setProperty('--hbg',getComputedStyle($('histDlg')).backgroundColor);$('histDlg').scrollTop=$('histDlg').scrollHeight};
 const toggleTx=e=>{const m=e.target.closest('.msg');if(!m||e.target.closest('button'))return;openMsg=openMsg===m.dataset.id?null:m.dataset.id;document.querySelectorAll('.msg').forEach(x=>x.classList.toggle('open',x.dataset.id===openMsg))};
 $('list').onclick=toggleTx;$('list').onkeydown=e=>{if(e.key==='Enter')toggleTx(e)};
 $('themeBtn').onclick=()=>{const r=document.documentElement;r.classList.add('theme-anim');S.theme=r.dataset.theme==='dark'?'light':'dark';save();theme();setTimeout(()=>r.classList.remove('theme-anim'),450)};
