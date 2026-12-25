@@ -260,6 +260,8 @@ body[data-state=gate] main{padding-top:2vh;padding-bottom:30vh}
 .hero .pig{grid-area:pig;width:150px;margin-top:30px}
 .hero .total{max-width:100%;grid-area:total;position:relative;white-space:nowrap;word-break:normal;font-size:clamp(2.6rem,15vw,4rem);line-height:1.15}
 .hero .prog{grid-area:prog;justify-self:stretch;margin-top:14px}
+.clip{position:absolute;left:0;right:0;top:-150px;overflow:hidden;pointer-events:none;z-index:2}
+.bill{position:absolute;left:calc(50% - 17px);top:0;width:34px;height:64px;opacity:0;border-radius:5px;box-shadow:inset 0 0 0 2px #fff8,0 3px 6px #0004;display:grid;place-items:center;color:#fff;font:800 11px Figtree,sans-serif}
 </style>
 </head>
 <body data-state="gate">
@@ -405,10 +407,37 @@ function count(el,to){
 }
 
 // render
+/* ---- bills dropping into the piggy bank ---- */
+const BILL={20:'#d9822b',50:'#c8414b',100:'#7b52ab',200:'#3f8f5f',500:'#c79a1e',1000:'#2f74b5'};
+let holdUntil=0,holdT;
+function dropMoney(v){
+  const pig=$('pig'),bills=[];
+  for(const d of [1000,500,200,100,50,20])while(v>=d&&bills.length<6){bills.push(d);v-=d}
+  const squash=()=>pig.animate([{transform:'none'},{transform:'scale(1.08,.93)'},{transform:'scale(.97,1.04)'},{transform:'none'}],{duration:300});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!bills.length)return squash();
+  const r=pig.getBoundingClientRect();let wait=0;
+  if(r.top<90||r.bottom>innerHeight){pig.scrollIntoView({block:'center',behavior:'smooth'});wait=450}
+  const slot=pig.clientWidth*.95*56/190,clip=document.createElement('div');
+  clip.className='clip';clip.style.height=150+slot+'px';pig.append(clip);
+  bills.forEach((d,i)=>{
+    const e=document.createElement('div');e.className='bill';e.textContent='₱'+d;e.style.background=BILL[d];clip.append(e);
+    const x=(i%2?1:-1)*40,end=150+slot;
+    e.animate([
+      {opacity:0,transform:`translate(${x}px,90px) rotate(${x}deg)`},
+      {opacity:1,transform:`translate(${x/3}px,108px) rotate(${-x/5}deg)`,offset:.4},
+      {opacity:1,transform:`translate(0,${end-68}px)`,offset:.7},
+      {opacity:1,transform:`translate(0,${end+4}px)`}],
+      {duration:1000,delay:wait+i*220,easing:'ease-in',fill:'both'}).onfinish=()=>{e.remove();squash();if(i===bills.length-1)clip.remove()};
+  });
+  const ms=wait+(bills.length-1)*220+1000;
+  holdUntil=Math.max(holdUntil,Date.now()+ms);clearTimeout(holdT);
+  holdT=setTimeout(()=>{holdUntil=0;render()},holdUntil-Date.now());
+}
 let lastNew=null;
 function render(){
   const dep=sum(S.tx,0,'deposit'),wd=sum(S.tx,0,'withdrawal'),tot=dep-wd;
-  count($('total'),tot);
+  if(Date.now()>=holdUntil)count($('total'),tot);
   for(const k of['a','b']){
     $('name'+k.toUpperCase()).textContent=nm(k)+"'s deposits";
     count($('tot'+k.toUpperCase()),sum(S.tx,k,'deposit'));
@@ -454,8 +483,7 @@ function render(){
 $('amts').innerHTML=AMTS.map(a=>`<button class="amt" data-amt="${a}">${ic('coins')}${fmt(a*100)}</button>`).join('');
 let locked=false;
 function addTx(t){
-  S.tx.push({...t,pending:1});lastNew=t.id;queue(t);render();
-  if(t.type==='deposit'){const c=$('coin'),p=$('pig');c.classList.remove('go');p.classList.remove('bump');void c.offsetWidth;c.classList.add('go');p.classList.add('bump')}
+  S.tx.push({...t,pending:1});lastNew=t.id;queue(t);if(t.type==='deposit')dropMoney(t.amount/100);render();
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
