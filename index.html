@@ -297,11 +297,11 @@ body[data-state=gate] #histBtn{display:none}
 dialog{margin:auto}
 #histDlg{padding-top:0}
 #histDlg .hhead{position:sticky;top:0;z-index:3;padding:18px 0 10px;background:var(--hbg);border-bottom:1px solid var(--line)}
-.spin{margin-top:8px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:16px;background:radial-gradient(ellipse 42% 9% at 50% 88%,rgba(0,0,0,.18),transparent),radial-gradient(ellipse at 50% 45%,#fff 30%,#ece6e8)}
-.spin:active{cursor:grabbing}
-.spin img{display:block;width:100%;height:auto;pointer-events:none}
-.spin-cap{display:flex;justify-content:space-between;gap:8px;margin:8px 2px 10px;font-size:.88rem}
-.spin-cap span{color:var(--mute)}
+.moto360{margin-top:8px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.moto360:active{cursor:grabbing}
+.moto360 img{display:block;width:100%;height:auto;pointer-events:none}
+.moto360-cap{display:flex;justify-content:space-between;gap:8px;margin:8px 2px 10px;font-size:.88rem}
+.moto360-cap span{color:var(--mute)}
 </style>
 </head>
 <body data-state="gate">
@@ -346,10 +346,10 @@ dialog{margin:auto}
 
   <section class="card">
     <div class="hd"><h2><svg class="li" aria-hidden="true"><use href="#i-target"/></svg>Our goal</h2><button class="mini" id="goalBtn"><svg class="li" aria-hidden="true"><use href="#i-pencil"/></svg>Edit goal</button></div>
-    <div class="spin" id="spin" tabindex="0" role="slider" aria-label="Rotate the Honda Click 160" aria-valuemin="0" aria-valuemax="350" aria-valuenow="290">
+    <div class="moto360" id="moto360" tabindex="0" role="slider" aria-label="Rotate the Honda Click 160" aria-valuemin="0" aria-valuemax="350" aria-valuenow="290">
       <img id="spinImg" src="moto/30.webp" width="900" height="613" alt="Honda Click 160 in black and red" draggable="false">
     </div>
-    <div class="spin-cap"><b>Honda Click 160</b><span>Drag to rotate</span></div>
+    <div class="moto360-cap"><b>Honda Click 160</b><span>Drag to rotate</span></div>
     <div class="total num" style="font-size:1.8rem;margin-top:4px" id="goalV"></div>
     <div class="chips" id="miles"></div>
     <div class="sep"></div>
@@ -793,7 +793,7 @@ theme();render();boot();
 <script>
 // 360° goal viewer: 36 frames, 10° apart
 (()=>{
-  const el=document.getElementById('spin'),img=document.getElementById('spinImg'),N=36,
+  const el=document.getElementById('moto360'),img=document.getElementById('spinImg'),N=36,
     src=i=>'moto/'+String(i+1).padStart(2,'0')+'.webp';
   let f=29,x=null,cache;
   const load=()=>cache||(cache=Array.from({length:N},(_,i)=>{const m=new Image();m.src=src(i);return m}));
