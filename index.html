@@ -299,7 +299,7 @@ dialog{margin:auto}
 #histDlg .hhead{position:sticky;top:0;z-index:3;padding:18px 0 10px;background:var(--hbg);border-bottom:1px solid var(--line)}
 .moto360{margin-top:8px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .moto360:active{cursor:grabbing}
-.moto360 img{display:block;width:100%;height:auto;pointer-events:none}
+.moto360 canvas{display:block;width:100%;height:auto;pointer-events:none}
 .moto360-cap{display:flex;justify-content:space-between;gap:8px;margin:8px 2px 10px;font-size:.88rem}
 .moto360-cap span{color:var(--mute)}
 </style>
@@ -347,7 +347,7 @@ dialog{margin:auto}
   <section class="card">
     <div class="hd"><h2><svg class="li" aria-hidden="true"><use href="#i-target"/></svg>Our goal</h2><button class="mini" id="goalBtn"><svg class="li" aria-hidden="true"><use href="#i-pencil"/></svg>Edit goal</button></div>
     <div class="moto360" id="moto360" tabindex="0" role="slider" aria-label="Rotate the Honda Click 160" aria-valuemin="0" aria-valuemax="350" aria-valuenow="290">
-      <img id="spinImg" src="moto/30.webp" width="900" height="594" alt="Honda Click 160 in black and red" draggable="false">
+      <canvas id="spinImg" width="720" height="475" role="img" aria-label="Honda Click 160 in black and red"></canvas>
     </div>
     <div class="moto360-cap"><b>Honda Click 160</b><span>Drag to rotate</span></div>
     <div class="total num" style="font-size:1.8rem;margin-top:4px" id="goalV"></div>
@@ -791,19 +791,28 @@ theme();render();boot();
 })();
 </script>
 <script>
-// 360° goal viewer: 36 frames, 10° apart
+// 360° goal viewer: 72 frames, 5° apart (odd files are photos, even files are in-betweens)
 (()=>{
-  const el=document.getElementById('moto360'),img=document.getElementById('spinImg'),N=36,
-    src=i=>'moto/'+String(i+1).padStart(2,'0')+'.webp';
-  let f=29,x=null,cache;
-  const load=()=>cache||(cache=Array.from({length:N},(_,i)=>{const m=new Image();m.src=src(i);return m}));
-  const set=n=>{f=((n%N)+N)%N;img.src=src(f);el.setAttribute('aria-valuenow',f*10)};
-  // fetch the other frames only once the viewer is near the screen
+  const el=document.getElementById('moto360'),cv=document.getElementById('spinImg'),g=cv.getContext('2d'),N=72,
+    wrap=n=>((n%N)+N)%N,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,imgs=[];
+  let pos=58,shown=-1,v=0,x=null,t=0,raf=0;
+  const draw=()=>{const i=wrap(Math.round(pos)),m=imgs[i];if(i===shown||!m||!m.complete||!m.naturalWidth)return;
+    g.clearRect(0,0,cv.width,cv.height);g.drawImage(m,0,0,cv.width,cv.height);shown=i;cv.dataset.frame=i;el.setAttribute('aria-valuenow',i*5)};
+  const get=i=>{if(!imgs[i]){const m=imgs[i]=new Image();m.onload=draw;m.src='moto/'+String(i+1).padStart(2,'0')+'.webp'}};
+  const load=()=>{for(let i=0;i<N;i++)get(i)};
+  const stop=()=>{cancelAnimationFrame(raf);raf=0};
+  const rest=()=>{v=0;pos=Math.round(pos/2)*2;draw()}; // always stop on a sharp, real photo
+  const glide=last=>now=>{const dt=Math.min(now-last,40);pos+=v*dt;v*=Math.exp(-dt/280);draw();
+    if(Math.abs(v)>.006)raf=requestAnimationFrame(glide(now));else rest()};
+  get(58);
   new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){load();o.disconnect()}},{rootMargin:'300px'}).observe(el);
-  el.onpointerdown=e=>{load();x=e.clientX;el.setPointerCapture(e.pointerId)};
-  el.onpointermove=e=>{if(x===null)return;const step=el.clientWidth/N,d=Math.trunc((e.clientX-x)/step);if(d){x+=d*step;set(f+d)}};
-  el.onpointerup=el.onpointercancel=()=>x=null;
-  el.onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();set(f+d)}};
+  el.onpointerdown=e=>{stop();load();v=0;x=e.clientX;t=e.timeStamp;el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(x===null)return;const d=(e.clientX-x)/(el.clientWidth*1.1/N),dt=Math.max(e.timeStamp-t,8);
+    pos+=d;v=v*.4+d/dt*.6;x=e.clientX;t=e.timeStamp;if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+  el.onpointerup=e=>{if(x===null)return;x=null;stop();
+    if(!calm&&e.timeStamp-t<80&&Math.abs(v)>.01){v=Math.max(-.08,Math.min(.08,v));raf=requestAnimationFrame(glide(performance.now()))}else rest()};
+  el.onpointercancel=()=>{x=null;stop();rest()};
+  el.onkeydown=e=>{const d={ArrowRight:2,ArrowUp:2,ArrowLeft:-2,ArrowDown:-2}[e.key];if(d){e.preventDefault();stop();load();pos+=d;draw()}};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>

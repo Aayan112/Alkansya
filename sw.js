@@ -1,4 +1,4 @@
-const V='alkansya-v10',SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','favicon.svg','moto/30.webp','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
+const V='alkansya-v11',SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','favicon.svg','moto/59.webp','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Only the app shell is cached. Supabase API/auth/realtime requests are never touched.
